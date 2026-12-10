@@ -1,10 +1,8 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowDown, ArrowRight, ArrowUpRight, BrainCircuit, Briefcase as Linkedin, Code2, Code2 as Github, Database, Download, Layers3, Mail, Menu, X } from 'lucide-react'
 import portrait from './assets/govardhan-portrait-new.jpg'
 import './styles.css'
-
-const HeroScene = lazy(() => import('./HeroScene.jsx'))
 
 const projects = [
   {
@@ -34,13 +32,18 @@ const navigation = [
   ['Contact', 'contact'],
 ]
 
+const focusAreas = ['Python', 'SQL', 'DBMS', 'Computer Networks', 'HTML', 'CSS', 'AI-assisted learning']
+
 function SectionHeading({ index, title, caption }) {
+  const reduceMotion = useReducedMotion()
+
   return (
     <motion.div
       className="section-heading"
-      initial={{ opacity: 0, y: 24 }}
+      initial={reduceMotion ? false : { opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.3 }}
+      transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
     >
       <p className="section-kicker"><span>{index}</span>{caption}</p>
       <h2>{title}</h2>
@@ -52,7 +55,6 @@ export default function Portfolio() {
   const reduceMotion = useReducedMotion()
   const [menuOpen, setMenuOpen] = useState(false)
   const [activeSection, setActiveSection] = useState('home')
-  const interactionRef = useRef({ x: 0, y: 0, hovered: false })
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -71,23 +73,22 @@ export default function Portfolio() {
     setMenuOpen(false)
   }
 
-  const handleVisualPointerMove = event => {
-    if (reduceMotion) return
+  const handlePortraitPointerMove = event => {
+    if (reduceMotion || event.pointerType === 'touch') return
+    const visual = event.currentTarget.closest('.hero-visual')
+    if (visual) visual.dataset.photoHover = 'true'
     const bounds = event.currentTarget.getBoundingClientRect()
-    const x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1
-    const y = 1 - ((event.clientY - bounds.top) / bounds.height) * 2
-    const hovered = true
-    interactionRef.current = { x, y, hovered }
-    event.currentTarget.dataset.visualHover = 'true'
-    event.currentTarget.style.setProperty('--pointer-x', `${x * 9}deg`)
-    event.currentTarget.style.setProperty('--pointer-y', `${y * -8}deg`)
+    const x = (event.clientX - bounds.left) / bounds.width
+    const y = (event.clientY - bounds.top) / bounds.height
+    event.currentTarget.style.setProperty('--tilt-x', `${(0.5 - y) * 12}deg`)
+    event.currentTarget.style.setProperty('--tilt-y', `${(x - 0.5) * 16}deg`)
   }
 
-  const handleVisualPointerLeave = event => {
-    interactionRef.current = { x: 0, y: 0, hovered: false }
-    event.currentTarget.dataset.visualHover = 'false'
-    event.currentTarget.style.setProperty('--pointer-x', '0deg')
-    event.currentTarget.style.setProperty('--pointer-y', '0deg')
+  const handlePortraitPointerLeave = event => {
+    const visual = event.currentTarget.closest('.hero-visual')
+    if (visual) visual.dataset.photoHover = 'false'
+    event.currentTarget.style.setProperty('--tilt-x', '0deg')
+    event.currentTarget.style.setProperty('--tilt-y', '0deg')
   }
 
   return (
@@ -136,7 +137,7 @@ export default function Portfolio() {
                   Explore projects <ArrowRight size={17} />
                 </button>
                 <a className="button button-quiet" href="/resume.pdf" download="Veesam-Govardhan-Reddy-Resume.pdf">
-                  <Download size={16} /> Download résumé
+                  <Download size={16} /> Download Resume
                 </a>
               </div>
               <button className="hero-scroll" onClick={() => scrollTo('about')}>
@@ -146,32 +147,54 @@ export default function Portfolio() {
 
             <motion.div
               className="hero-visual"
-              data-visual-hover="false"
-              onPointerMove={handleVisualPointerMove}
-              onPointerLeave={handleVisualPointerLeave}
+              data-photo-hover="false"
               initial={reduceMotion ? false : { opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.9, delay: 0.1 }}
             >
-              <div className="visual-glow" />
-              <div className="visual-ring ring-one" />
-              <div className="visual-ring ring-two" />
-              <div className="hero-canvas" aria-hidden="true">
-                <Suspense fallback={null}><HeroScene active={!reduceMotion} interactionRef={interactionRef} /></Suspense>
+              <div className="portrait-backdrop" aria-hidden="true">
+                <span className="backdrop-wordmark">V.</span>
+                <span className="backdrop-light light-one" />
+                <span className="backdrop-light light-two" />
+                <span className="backdrop-light light-three" />
+                <span className="backdrop-orbit orbit-one" />
+                <span className="backdrop-orbit orbit-two" />
               </div>
-              <div className="portrait-card">
+              <div
+                className="portrait-card"
+                onPointerMove={handlePortraitPointerMove}
+                onPointerLeave={handlePortraitPointerLeave}
+              >
                 <img src={portrait} alt="Portrait of Veesam Govardhan Reddy" />
               </div>
               <div className="visual-label label-top"><Code2 size={15} /> BUILDING WITH PURPOSE</div>
-              <div className="visual-label label-bottom"><span className="live-dot" /> MOVE TO INTERACT</div>
+              <div className="visual-label label-bottom"><span className="live-dot" /> CURIOUS BY DESIGN</div>
               <span className="visual-index">01 — 04</span>
             </motion.div>
           </div>
         </section>
 
+        <section className="focus-ribbon" aria-labelledby="focus-title">
+          <h2 className="focus-label" id="focus-title">Areas of interest</h2>
+          <div className="focus-window">
+            <div className="focus-track">
+              {focusAreas.map(area => <span className="focus-item" key={area}>{area}</span>)}
+            </div>
+            <div className="focus-track" aria-hidden="true">
+              {focusAreas.map(area => <span className="focus-item" key={area}>{area}</span>)}
+            </div>
+          </div>
+        </section>
+
         <section id="about" className="section about-section">
           <SectionHeading index="01" caption="A LITTLE ABOUT ME" title="Ideas into interfaces." />
-          <div className="about-layout">
+          <motion.div
+            className="about-layout"
+            initial={reduceMotion ? false : { opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          >
             <p className="about-lead">
               I’m <strong>Veesam Govardhan Reddy</strong>—a developer who enjoys turning practical ideas into thoughtful, working software.
             </p>
@@ -180,27 +203,48 @@ export default function Portfolio() {
                 My current work spans data workflows and AI-assisted learning. I care about making technology feel clear, useful, and easy to explore.
               </p>
               <p>
-                Take a look at the live projects below, or open my résumé for more detail about my background.
+                Take a look at the live projects below, or open my resume for more detail about my background.
               </p>
               <a className="text-link" href="/resume.pdf" target="_blank" rel="noreferrer">
-                View résumé <ArrowUpRight size={16} />
+                View Resume <ArrowUpRight size={16} />
               </a>
             </div>
-          </div>
+          </motion.div>
         </section>
 
         <section id="toolkit" className="section toolkit-section">
           <SectionHeading index="02" caption="WHAT I WORK WITH" title="A practical toolkit." />
           <div className="toolkit-grid">
-            <motion.article className="toolkit-card" whileHover={reduceMotion ? undefined : { y: -5 }}>
+            <motion.article
+              className="toolkit-card"
+              initial={reduceMotion ? false : { opacity: 0, y: 22 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 0.55, delay: 0 }}
+              whileHover={reduceMotion ? undefined : { y: -5 }}
+            >
               <span className="toolkit-number">01</span><Code2 size={23} />
               <h3>Python</h3><p>Building purposeful tools and application logic.</p>
             </motion.article>
-            <motion.article className="toolkit-card" whileHover={reduceMotion ? undefined : { y: -5 }}>
+            <motion.article
+              className="toolkit-card"
+              initial={reduceMotion ? false : { opacity: 0, y: 22 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 0.55, delay: 0.1 }}
+              whileHover={reduceMotion ? undefined : { y: -5 }}
+            >
               <span className="toolkit-number">02</span><Database size={23} />
               <h3>SQL & data</h3><p>Working with queries, transformations, and data workflows.</p>
             </motion.article>
-            <motion.article className="toolkit-card" whileHover={reduceMotion ? undefined : { y: -5 }}>
+            <motion.article
+              className="toolkit-card"
+              initial={reduceMotion ? false : { opacity: 0, y: 22 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 0.55, delay: 0.2 }}
+              whileHover={reduceMotion ? undefined : { y: -5 }}
+            >
               <span className="toolkit-number">03</span><Layers3 size={23} />
               <h3>AI experiences</h3><p>Exploring ways to make learning tools more helpful.</p>
             </motion.article>
@@ -214,10 +258,10 @@ export default function Portfolio() {
               <motion.article
                 className={`project-card project-${number}`}
                 key={number}
-                initial={{ opacity: 0, y: 28 }}
+                initial={reduceMotion ? false : { opacity: 0, y: 28 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.55 }}
+                transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
               >
                 <div className="project-art">
                   <span className="project-number">{number} / 02</span>
@@ -241,7 +285,13 @@ export default function Portfolio() {
         </section>
 
         <section id="contact" className="contact-section">
-          <div className="contact-inner">
+          <motion.div
+            className="contact-inner"
+            initial={reduceMotion ? false : { opacity: 0, y: 28 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+          >
             <div>
               <p className="section-kicker"><span>04</span> SAY HELLO</p>
               <h2>Let’s make<br />something <em>matter.</em></h2>
@@ -260,15 +310,21 @@ export default function Portfolio() {
                 </a>
               </div>
             </div>
-          </div>
+          </motion.div>
         </section>
       </main>
 
-      <footer className="site-footer">
+      <motion.footer
+        className="site-footer"
+        initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.6 }}
+        transition={{ duration: 0.5 }}
+      >
         <a className="brand" href="#home" aria-label="Back to top">V<span>.</span></a>
         <p>Thoughtful work. Built with curiosity.</p>
         <small>© {new Date().getFullYear()} Veesam Govardhan Reddy</small>
-      </footer>
+      </motion.footer>
     </div>
   )
 }
